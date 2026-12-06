@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime
 
@@ -149,10 +150,18 @@ class GeneratedParser:
                 raise ValueError("Generated record integrity check failed: malformed metadata")
 
             key, value = line[4:].split(":**", 1)
-            value = value.strip().strip("`")
-            values[key] = yaml.safe_load(value)
+            values[key] = GeneratedParser._load_value(value.strip().strip("`"))
 
         return values
+
+    @staticmethod
+    def _load_value(text: str):
+        """Metadata values are JSON, as in raw logs (RawStore). Files written before that
+        used str(value); those values are read with YAML, as before."""
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            return yaml.safe_load(text)
 
     @staticmethod
     def _parse_content(lines: list[str]) -> str:
