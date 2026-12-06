@@ -166,6 +166,7 @@ def test_generated_store_is_append_only(tmp_path):
     assert "Second generated record" in updated_content
     assert len(updated_content) > len(original_content)
 
+
 def test_generated_store_read_day_recovers_multiple_records(tmp_path):
     vault = Vault(tmp_path)
     store = GeneratedStore(vault)
@@ -185,4 +186,38 @@ def test_generated_store_read_day_recovers_multiple_records(tmp_path):
         "Summary one",
         "Summary two",
         "Summary three",
-    ] 
+    ]
+
+
+def test_generated_metadata_round_trips_with_json_types(tmp_path):
+    # Parser consistency (ROADMAP): metadata values are JSON, as in raw logs. With the old
+    # str() + YAML path these came back as True, 1, "None", a different dict, or an error.
+    metadata = {
+        "flag": "true",
+        "code": "01",
+        "missing": None,
+        "nested": {"a": [1, "x"], "b": False},
+        "text": "a: b",
+        "count": 3,
+        "ratio": 0.5,
+    }
+    store = GeneratedStore(Vault(tmp_path))
+    record = make_record(metadata=metadata)
+    store.append(record)
+
+    (read,) = store.read_day(record.timestamp.date())
+
+    assert read.metadata == metadata
+    assert type(read.metadata["flag"]) is str and type(read.metadata["code"]) is str
+
+
+def test_generated_parser_still_reads_legacy_yaml_metadata():
+    from obsidian_core.generated_parser import GeneratedParser
+
+    record = make_record(metadata={"status": "generated", "count": 3})
+    legacy = GeneratedStore._render(record).replace('`"generated"`', "`generated`")
+    assert "`generated`" in legacy  # the pre-JSON format wrote str(value)
+
+    (parsed,) = GeneratedParser.parse(legacy)
+
+    assert parsed.metadata == {"status": "generated", "count": 3}

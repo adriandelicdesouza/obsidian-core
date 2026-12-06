@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from pathlib import Path
 
@@ -79,7 +80,10 @@ class GeneratedStore:
         if not source_ids:
             source_ids = "_None_"
 
-        metadata = "\n".join(f"- **{key}:** `{value}`" for key, value in record.metadata.items())
+        metadata = "\n".join(
+            f"- **{key}:** `{json.dumps(value, ensure_ascii=False, sort_keys=True)}`"
+            for key, value in record.metadata.items()
+        )
 
         if not metadata:
             metadata = "_None_"

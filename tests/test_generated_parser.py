@@ -153,8 +153,10 @@ def test_generated_parser_rejects_malformed_metadata(tmp_path):
 
     _, content = render_record(tmp_path, record)
 
+    assert '- **status:** `"generated"`' in content
+
     modified = content.replace(
-        "- **status:** `generated`",
+        '- **status:** `"generated"`',
         "- malformed metadata",
     )
 
